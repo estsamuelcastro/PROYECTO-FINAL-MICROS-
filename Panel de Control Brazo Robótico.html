@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brazo Robótico</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #151923;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  color: #00d4ff;
+  margin-bottom: 5px;
+}
+
+.subtitulo {
+  color: #aab4c5;
+  margin-bottom: 25px;
+}
+
+.panel {
+  background: #252d3c;
+  padding: 22px;
+  border-radius: 18px;
+  max-width: 480px;
+  margin: auto;
+}
+
+.servo {
+  margin-bottom: 30px;
+  text-align: left;
+}
+
+.servo-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.servo-titulo h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.grados {
+  color: #00d4ff;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+input[type="range"] {
+  width: 100%;
+  height: 8px;
+  accent-color: #00d4ff;
+  cursor: pointer;
+}
+
+.limites {
+  display: flex;
+  justify-content: space-between;
+  color: #929caf;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: bold;
+  color: white;
+  background: #087fbd;
+  margin: 5px;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: 0.7;
+}
+
+.estado {
+  color: #00d4ff;
+  font-size: 13px;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>BRAZO ROBÓTICO</h1>
+<p class="subtitulo">Panel de control ESP32</p>
+
+<div class="panel">
+
+  <!-- SERVO 1 -->
+  <div class="servo">
+    <div class="servo-titulo">
+      <h3>Servo 1 - Base</h3>
+      <span class="grados" id="v1">180°</span>
+    </div>
+
+    <input type="range" id="s1"
+      min="0" max="360" value="180"
+      oninput="actualizar(1)">
+
+    <div class="limites">
+      <span>0°</span>
+      <span>360°</span>
+    </div>
+  </div>
+
+  <!-- SERVO 2 -->
+  <div class="servo">
+    <div class="servo-titulo">
+      <h3>Servo 2 - Articulación</h3>
+      <span class="grados" id="v2">180°</span>
+    </div>
+
+    <input type="range" id="s2"
+      min="0" max="360" value="180"
+      oninput="actualizar(2)">
+
+    <div class="limites">
+      <span>0°</span>
+      <span>360°</span>
+    </div>
+  </div>
+
+  <!-- SERVO 3 -->
+  <div class="servo">
+    <div class="servo-titulo">
+      <h3>Servo 3 - Elevación</h3>
+      <span class="grados" id="v3">180°</span>
+    </div>
+
+    <input type="range" id="s3"
+      min="0" max="360" value="180"
+      oninput="actualizar(3)">
+
+    <div class="limites">
+      <span>0°</span>
+      <span>360°</span>
+    </div>
+  </div>
+
+  <!-- SERVO 4 -->
+  <div class="servo">
+    <div class="servo-titulo">
+      <h3>Servo 4 - Pinza</h3>
+      <span class="grados" id="v4">180°</span>
+    </div>
+
+    <input type="range" id="s4"
+      min="0" max="360" value="180"
+      oninput="actualizar(4)">
+
+    <div class="limites">
+      <span>0°</span>
+      <span>360°</span>
+    </div>
+  </div>
+
+  <button onclick="centrar()">CENTRAR</button>
+
+  <button onclick="recargar()">RECARGAR</button>
+
+  <p class="estado" id="estado">Conectado al panel</p>
+
+</div>
+
+<script>
+let temporizadores = {};
+
+function actualizar(numero) {
+  let barra = document.getElementById("s" + numero);
+  let angulo = barra.value;
+
+  document.getElementById("v" + numero).innerText =
+    angulo + "°";
+
+  document.getElementById("estado").innerText =
+    "Moviendo servo " + numero + "...";
+
+  clearTimeout(temporizadores[numero]);
+
+  temporizadores[numero] = setTimeout(() => {
+    fetch("/servo?id=" + numero + "&angulo=" + angulo)
+      .then(respuesta => {
+        if (!respuesta.ok) throw new Error("Error");
+        document.getElementById("estado").innerText =
+          "Comando enviado correctamente";
+      })
+      .catch(() => {
+        document.getElementById("estado").innerText =
+          "Error de comunicación con ESP32";
+      });
+  }, 80);
+}
+
+function centrar() {
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById("s" + i).value = 180;
+    document.getElementById("v" + i).innerText = "180°";
+
+    clearTimeout(temporizadores[i]);
+
+    fetch("/servo?id=" + i + "&angulo=180")
+      .catch(() => {
+        document.getElementById("estado").innerText =
+          "Error al centrar";
+      });
+  }
+
+  document.getElementById("estado").innerText =
+    "Centrando servos...";
+}
+
+function recargar() {
+  location.reload();
+}
+</script>
+
+</body>
+</html>
